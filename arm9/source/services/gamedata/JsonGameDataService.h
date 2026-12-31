@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <stdlib.h>
 #include "IGameDataService.h"
 
 class JsonGameDataService : public IGameDataService
@@ -28,6 +29,7 @@ public:
     const GameDataEntry& GetEntryByIndex(u32 index) const override { return _entries[index]; }
     u32 GetVersion() const override { return _version; }
     void SaveAsync(TaskQueueBase* ioTaskQueue) override;
+    void SavePendingAsync(TaskQueueBase* ioTaskQueue) override;
 
 private:
     /// @brief The saves of one game. Kept out of GameDataEntry because few games
@@ -39,12 +41,24 @@ private:
         bool inUse = false;
     };
 
-    std::unique_ptr<GameDataEntry[]> _entries;
+    /// @brief For the arrays that come from malloc: new T[n] fills the elements
+    ///        in before anything can check for null, so out of memory it writes
+    ///        from address 0.
+    struct FreeDeleter
+    {
+        void operator()(void* memory) const { free(memory); }
+    };
+
+    std::unique_ptr<GameDataEntry[], FreeDeleter> _entries;
     u32 _entryCount = 0;
     u32 _entryCapacity = 0;
+    /// @brief Positions in _entries by file name, so a lookup does not walk them
+    ///        all: open addressing, at least twice as many slots as _entryCapacity.
+    std::unique_ptr<u32[], FreeDeleter> _index;
+    u32 _indexMask = 0;
     /// @brief Indexed by GameDataEntry::gameSavesIndex. Freed ones stay in the
     ///        array, marked unused, so the indices of the others hold.
-    std::unique_ptr<GameSaves[]> _gameSaves;
+    std::unique_ptr<GameSaves[], FreeDeleter> _gameSaves;
     u32 _gameSavesCount = 0;
     u32 _gameSavesCapacity = 0;
     u32 _version = 0;
@@ -53,16 +67,26 @@ private:
     ///        set would overwrite the file and destroy every mark and play stat
     ///        it still holds.
     bool _loadFailed = false;
+    /// @brief Set while a save is being written; the IO task clears it.
+    volatile bool _saveInFlight = false;
+    /// @brief Set when a save was asked for while another was being written.
+    bool _savePending = false;
     String<char, FF_LFN_BUF> _sessionGameFileName;
     String<char, 8> _sessionGameCode;
     String<char, 20> _sessionStart;
 
     GameDataEntry* Find(const char* fileName);
+    void FillIndex();
+    void AddToIndex(u32 entryIndex);
     /// @brief Returns nullptr when the name cannot be stored (too long), so
-    ///        callers refuse the operation instead of writing a truncated key.
+    ///        callers refuse the operation instead of writing a truncated key,
+    ///        and when there is no memory for one more game.
     GameDataEntry* GetOrCreateEntry(const char* fileName, const char* gameCode);
     const GameSaves* FindGameSaves(const GameDataEntry& entry) const;
-    GameSaves& GetOrCreateGameSaves(GameDataEntry& entry);
+    /// @brief Returns nullptr when there is no memory for it.
+    GameSaves* GetOrCreateGameSaves(GameDataEntry& entry);
     void ClearSession();
     void Load();
+    /// @brief What a file that cannot be read leaves: no data, and no saving.
+    void DropLoadedData();
 };

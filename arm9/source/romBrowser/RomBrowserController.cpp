@@ -320,16 +320,23 @@ void RomBrowserController::ShowStatistics()
 // only games: deleting folders would need recursion, and deleting random
 // support files from the launcher is asking for trouble. The app bar asks the
 // same question to decide whether to dim its delete button, so the button and
-// the action can never disagree about what is deletable.
+// the action can never disagree about what is deletable. With "deleteGames":
+// false in settings.json no game is, for a console lent to someone.
 bool RomBrowserController::CanDeleteSelected() const
 {
-    return GetSelectedGame() != nullptr;
+    return _appSettingsService->GetAppSettings().deleteGames
+        && GetSelectedGame() != nullptr;
 }
 
 void RomBrowserController::RequestDeleteSelected()
 {
     if (!CanDeleteSelected())
+    {
+        // on a game only the setting says no, and the faded entry can't tell why
+        if (GetSelectedGame() != nullptr)
+            _deleteTurnedOffPending = true;
         return;
+    }
     int selectedItem = _romBrowserViewModel->GetSelectedItem();
     const auto& item = _romBrowserViewModel->GetFileInfoManager().GetItem(selectedItem);
 
@@ -527,8 +534,14 @@ bool RomBrowserController::HasBacklightLevels() const
     return backlight_hasLevels();
 }
 
+void RomBrowserController::SavePendingGameData()
+{
+    _gameDataService->SavePendingAsync(_ioTaskQueue);
+}
+
 void RomBrowserController::Update()
 {
+    SavePendingGameData();
     if (_deleteCompleted)
     {
         _deleteCompleted = false;
@@ -883,7 +896,10 @@ bool RomBrowserController::IsDsiOnlyCheckNeeded() const
 
 void RomBrowserController::BeginLaunch()
 {
-    bool launchTracking = _appSettingsService->GetAppSettings().launchTracking;
+    // a game left out of the statistics starts as if launch tracking were off
+    const auto* countedEntry = _gameDataService->GetEntry(_triggerFileInfo.GetFileName());
+    bool launchTracking = _appSettingsService->GetAppSettings().launchTracking &&
+        (!countedEntry || countedEntry->countStats);
     char lastPlayed[20];
     if (launchTracking)
         FormatNowDateTime(lastPlayed, sizeof(lastPlayed));
@@ -925,7 +941,7 @@ void RomBrowserController::BeginLaunch()
         _gameDataService->RecordLaunch(_triggerFileInfo.GetFileName(), gameCode, fullPath, lastPlayed);
         gameDataChanged = true;
     }
-    pload_setCountPlayTime(_appSettingsService->GetAppSettings().launchTracking);
+    pload_setCountPlayTime(launchTracking);
     pload_setExitComboKeys(_appSettingsService->GetAppSettings().exitComboKeys);
     if (gameDataChanged)
         _gameDataService->SaveAsync(_ioTaskQueue);

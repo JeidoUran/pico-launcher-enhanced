@@ -21,6 +21,11 @@ The app bar has three buttons: back, the menu (three dots) and display settings.
 
 The small button at the right of the menu's title opens the **about** sheet: Pico Launcher by the LNH team on one side, Enhanced by rasalopa on the other, then the version with the commit it was built from and the repository the build came from, and a cheat sheet of the controls that have no button of their own, three at a time; up and down scroll it. A build made from another repository names that repository there, so you can always tell where a build came from.
 
+## Game titles
+A game without a title of its own, like a GBA game or a file opened with an emulator, is shown by its file name without the extension and without the tags at the end of a No-Intro or GoodTools name: `Metroid Fusion (USA) (Rev 1).gba` shows `Metroid Fusion`. An English article (The, A or An) written after the name goes back in front, so `Legend of Zelda, The (USA).gb` shows `The Legend of Zelda`, and a subtitle after a dash with a space on each side goes to the second line, as in a DS banner: The Minish Cap under The Legend of Zelda. A name that starts with a number before that dash, like the release numbers of numbered sets, stays on one line. Every group in brackets at the end counts as a tag, so `Mario (Classic).gba` shows `Mario`; the line under the title on the top screen still has the whole file name. A DS game with a banner shows its banner title, and folders and other files keep their full name.
+
+On the top screen, a title line that does not fit scrolls, like the file name under it. A folder or another file named by its file name is cut with an ellipsis instead, since the line under it already scrolls the whole name.
+
 ## Jumping by initial
 In a folder with hundreds of games, paging through the list a screen at a time takes a
 while. L and R now jump to where the previous or next initial starts, so crossing a large
@@ -72,6 +77,8 @@ Play time is measured by the game itself, and only with the optional Pico Loader
 - Play time from earlier versions, which timed a session until the next launcher boot, stays in the game data but is not shown.
 
 If you would rather the launcher kept no record of your launches, set `"launchTracking": false` in `settings.json` (see [Usage.md](/docs/Usage.md#settings)). Launching a game then writes nothing to the game data: no launch count, no play time, no last played date. What is still written is which save a game with extra saves was started on, when it changes, so the save sheet opens on it next time, and a new save clears the name and date a deleted save left in its slot. (The launcher still remembers the last game you launched, as it always did, so it can highlight it on the next boot.) The recently played list, the statistics panel and the star of the most launched game keep showing what was recorded before, and favorites and completed marks keep working.
+
+To leave out a single game, like `mass-storage.nds`, give its entry `"countStats": false` in `gamedata.json` (see [GameData.md](/docs/GameData.md)). Its launches are not recorded either, and it drops out of the recently played list, the statistics panel, the play time of the favorites panel and the star, with what was recorded before.
 
 ## Recently played
 **Recently played** in the menu opens a list of up to 20 recently played games, most recent first, each with the date and time it was last played. Tap an entry (or highlight it and press A) to jump to that game's folder with the game preselected. Press B to close the panel.

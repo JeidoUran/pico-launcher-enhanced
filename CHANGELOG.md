@@ -2,6 +2,40 @@
 
 ## Enhanced fork
 
+### [Unreleased]
+
+#### Added
+- Delete game can be turned off with `"deleteGames": false` in `settings.json`. The entry stays
+  in the menu, faded, and picking it on a game only shows `Delete game is off`, so games and
+  their saves can only be deleted from a computer. Themes can still be deleted in the theme
+  selector. Going back to v1.12.0 or earlier, or to the official launcher, deletes `deleteGames`
+  from `settings.json` the first time it saves. lucasbiavaaa asked for it (#65).
+- A game can be left out of the play statistics with `"countStats": false` in its entry in
+  `gamedata.json`, for tools like `mass-storage.nds`. Its launches and play time are not
+  recorded, and it is left out of the statistics panel, recently played, the play time of the
+  favorites panel and the star of the most launched game, figures from before included. Its
+  favorite and completed marks still count. PicoDex 0.13.0 and earlier, and going back to
+  v1.12.0 or earlier, drop the key the first time they save `gamedata.json`. Smealm proposed it
+  (#55).
+
+#### Changed
+- A game without a title of its own, like a GBA game, is shown without the tags at the end of
+  its file name: `Metroid Fusion (USA) (Rev 1).gba` shows `Metroid Fusion`, and
+  `Legend of Zelda, The (USA).gb` shows `The Legend of Zelda`. A subtitle after a dash goes to
+  the second line, as in a DS banner. The top screen still shows the whole file name under the
+  title. Smealm proposed it (#59).
+- A title line that does not fit on the top screen scrolls, like the file name under it, where
+  it used to be cut off. Smealm proposed it (#58).
+
+#### Fixed
+- Large collections: a `gamedata.json` over 96 KB (550 to 1000 games, depending on their keys)
+  failed to load, and with 2000 games saving froze a DS Lite for 16 seconds. The file is now read
+  one game at a time, and 3000 games load in about 2 seconds and save in under one.
+- The theme selector froze a DS Lite after scrolling past about 30 themes, because each preview
+  stayed in memory. A preview is now freed when its row leaves the list. randomuser-06 reported
+  it (#66).
+- A label whose text changed could show the old and the new text mixed for a frame.
+
 ### [enhanced-v1.12.0]
 
 #### Added

@@ -69,12 +69,21 @@ public:
     void GotoSettingsScreen() override;
 
     void Update() override;
+    /// @brief Starts a game data save that was waiting for the one before it.
+    void SavePendingGameData();
 
     void NotifyBigStepJump() override { _bigStepJumpPending = true; }
     bool ConsumeBigStepJump() override
     {
         bool pending = _bigStepJumpPending;
         _bigStepJumpPending = false;
+        return pending;
+    }
+    /// @brief Whether Delete game was picked on a game while "deleteGames" is off.
+    bool ConsumeDeleteTurnedOff()
+    {
+        bool pending = _deleteTurnedOffPending;
+        _deleteTurnedOffPending = false;
         return pending;
     }
 
@@ -142,6 +151,7 @@ private:
     bool _favoritesFilter = false;
     CompletedFilter _completedFilter = CompletedFilter::All;
     bool _bigStepJumpPending = false;
+    bool _deleteTurnedOffPending = false;
     TCHAR _triggerGameCode[8];
 
     void FormatNowDateTime(TCHAR* buffer, u32 bufferLength) const;

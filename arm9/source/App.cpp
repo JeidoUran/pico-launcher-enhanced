@@ -288,6 +288,10 @@ void App::Run()
     _fadeAnimator = Animator(16, 0, 16, &md::sys::motion::easing::linear);
 
     MainLoop();
+    // a save that waited for the one still being written, such as the launch
+    // record of a game started right after marking another
+    _ioTaskQueue.WaitForQueued();
+    _romBrowserController.SavePendingGameData();
     // ~App frees the controller before the views, so nothing may still run on io
     _ioTaskQueue.WaitForQueued();
 
@@ -764,6 +768,9 @@ void App::Update()
                 _toast->Show(letter);
             }
         }
+
+        if (_romBrowserController.ConsumeDeleteTurnedOff())
+            _toast->Show("Delete game is off");
 
         switch (Screenshot::TakeResult())
         {
